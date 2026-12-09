@@ -1,5 +1,5 @@
 // Service worker : l'app s'ouvre même sans réseau ; les séances se synchronisent au retour de la connexion.
-const V = 'coach-v2';
+const V = 'coach-v3';
 const SUPA = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'icons/icon-192.png', 'icons/icon-512.png', SUPA];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
