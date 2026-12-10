@@ -472,17 +472,22 @@ const poseOf=(nom,g)=>{const n=norm(nom||'');
  return {Pecs:'bench',Dos:'row','Épaules':'shoulder',Biceps:'curl',Triceps:'push',Quadriceps:'squat',Ischios:'legcurl',Fessiers:'kick',Mollets:'calf',Lombaires:'back'}[g]||'curl'};
 // Dessins anatomiques (fiches du Drive « Dessins exos muscu », recadrées par outils/preparer_dessins.py).
 // Pour ajouter un dessin : déposer NN.jpg dans dessins-src, lancer le script, puis ajouter une règle ici (la 1re règle qui correspond gagne).
-const FICHES=[[/lombaire|superman/,'50'],[/kickback triceps|triceps.*kickback/,'37'],[/rear kick|kickback fess|hip thrust|fessier/,'32'],[/mollet|calf/,'28'],
- [/leg curl.*(allonge|couche)/,'27'],[/leg curl|ischio/,'59'],[/leg ext/,'26'],[/pendulum|v-squat|hack/,'60'],[/squat smith|smith.*squat/,'63'],[/bulgare/,'33'],[/fente/,'23'],
- [/jambes tendues|roumain/,'25'],[/souleve de terre|deadlift/,'24'],[/squat/,'21'],[/presse/,'22'],[/dips/,'04'],[/au-dessus|dessus de la tete|overhead|nuque/,'62'],
- [/couche halt|triceps couche|barre au front|skull/,'19'],[/triceps|arm extension/,'20'],[/marteau|hammer curl/,'18'],[/curl incline/,'17'],[/concentr|arm curl|pupitre|larry/,'36'],
- [/curl.*(ez|poulie|barre)/,'16'],[/curl|biceps/,'61'],[/face pull/,'35'],[/menton|upright/,'38'],[/pec deck|pec fly|pectoral|butterfly/,'34'],[/oiseau|reverse fly|arriere/,'15'],
- [/laterale/,'13'],[/frontale/,'14'],[/ecarte.*(poulie|cable)|crossover|vis-a-vis/,'05'],[/ecarte/,'03'],[/epaules? smith|smith.*epaule|militaire/,'11'],
- [/developpe assis halt|epaules? halt|arnold/,'12'],[/shoulder|epaule/,'66'],[/convergent/,'65'],[/traction|pull-?up|chin/,'06'],[/pull-?over/,'39'],
- [/tirage vertical|lat machine|lat pull|tirage poitrine/,'07'],[/t-?bar|rowing barre|yates/,'08'],[/rowing (un bras|halt)/,'10'],[/rowing|low row|tirage horizontal/,'09'],
- [/crunch.*poulie/,'40'],[/releve (de )?jambes/,'30'],[/planche|gainage|plank/,'31'],[/crunch|abdo/,'29'],[/chest press/,'58'],[/incline.*halt/,'02'],[/incline/,'57'],
+const FICHES=[[/lombaire|hyperext/,'80'],[/superman/,'50'],[/kickback triceps|triceps.*kickback/,'79'],[/hip thrust/,'91'],[/pont|glute bridge|releve de bassin/,'65b'],
+ [/abduct/,'85'],[/adduct/,'86'],[/rear kick|kickback fess|fessier/,'32'],[/mollets? assis|seated calf/,'93'],[/mollet|calf/,'28'],
+ [/leg curl.*(allonge|couche)|flexion jambes/,'72'],[/leg curl|ischio/,'59'],[/leg ext|extension jambes/,'100'],[/pendulum|v-squat|hack/,'60'],[/squat smith|smith.*squat/,'63'],
+ [/bulgare/,'74'],[/fentes? laterale/,'84'],[/fente/,'23'],[/sumo/,'81'],[/roumain|rdl/,'92'],[/jambes tendues/,'75'],[/souleve de terre|deadlift/,'24'],[/squat/,'21'],[/presse/,'22'],
+ [/dips (sur|au) banc|bench dip/,'60b'],[/dips/,'04'],[/au-dessus.*halt|halt.*au-dessus/,'59b'],[/au-dessus|dessus de la tete|overhead|nuque/,'62'],
+ [/couche halt|triceps couche|barre au front|skull/,'19'],[/triceps.*corde.*poulie haute|corde poulie haute/,'95'],[/triceps|arm extension/,'20'],
+ [/curl invers|curl pronation/,'89'],[/marteau|hammer curl/,'18'],[/curl incline/,'17'],[/pupitre|preacher|larry|arm curl/,'67'],[/concentr/,'36'],
+ [/curl.*(ez|poulie|barre)/,'16'],[/curl|biceps/,'61'],[/face pull/,'83'],[/menton|upright/,'38'],[/haussement|shrug/,'63b'],
+ [/pec deck|pec fly|pectoral|butterfly/,'34'],[/oiseau|reverse fly|arriere|posterieure/,'15'],
+ [/laterale.*(poulie|cable)/,'77'],[/laterale/,'13'],[/frontale/,'14'],[/ecarte.*(poulie|cable)|crossover|vis-a-vis/,'05'],[/ecarte/,'96'],[/epaules? smith|smith.*epaule|militaire/,'11'],
+ [/developpe assis halt|epaules? halt|arnold/,'12'],[/shoulder|epaule/,'66'],[/convergent/,'65'],[/traction|pull-?up|\bchin/,'06'],[/pull-?over/,'39'],
+ [/(lat machine|tirage vertical).*(large)|^lat machine$/,'99'],[/tirage vertical|lat machine|lat pull|tirage poitrine/,'07'],[/rowing t-?bar.*appui|appui poitrine/,'08'],[/t-?bar|barre t\b/,'90'],
+ [/rowing barre|yates/,'08'],[/rowing (un bras|halt)/,'10'],[/(rowing|tirage) (assis|horizontal).*poulie|poulie basse.*rowing/,'70'],[/rowing|low row|tirage horizontal/,'09'],
+ [/crunch.*poulie/,'82'],[/releve (de )?jambes/,'78'],[/planche|gainage|plank/,'94'],[/crunch|abdo/,'29'],[/chest press/,'58'],[/incline.*halt/,'02'],[/incline/,'57'],
  [/couche.*smith|smith.*couche/,'64'],[/couche|bench/,'01']];
-const FICHE_G={Pecs:'01',Dos:'07','Épaules':'66',Biceps:'61',Triceps:'20',Quadriceps:'22',Ischios:'59',Fessiers:'32',Mollets:'28',Lombaires:'50',Abdos:'29'};
+const FICHE_G={Pecs:'01',Dos:'07','Épaules':'66',Biceps:'61',Triceps:'20',Quadriceps:'22',Ischios:'59',Fessiers:'32',Mollets:'28',Lombaires:'80',Abdos:'29'};
 const ficheOf=(nom,g)=>{const n=norm(nom||'');for(const[r,k]of FICHES)if(r.test(n))return k;return FICHE_G[g]||null};
 const svgArt=(nom,g)=>`<svg class="fb" viewBox="0 0 100 100" role="img" aria-label="${esc(nom)}">${RA.draw(poseOf(nom,g))}</svg>`;
 const art=(nom,g)=>{const k=ficheOf(nom,g);if(!k)return svgArt(nom,g);
