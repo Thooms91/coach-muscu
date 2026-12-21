@@ -559,11 +559,12 @@ function vLogin(){return `<div style="max-width:420px;margin:0 auto;padding-top:
 function bindLogin(){const f=$('#lf');if(!f)return;const msg=t=>{authMsg=t;$('#lm').textContent=t};
  f.onsubmit=async e=>{e.preventDefault();msg('Connexion…');const{error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});if(error)msg(/confirm/i.test(error.message)?'Confirme d’abord ton e-mail (lien reçu), puis reconnecte-toi.':'E-mail ou mot de passe incorrect.');else authMsg=''};
  $('#lsu').onclick=async()=>{const em=$('#le').value.trim(),pw=$('#lp').value;if(!em||pw.length<6){msg('Saisis ton e-mail et un mot de passe de 6 caractères minimum.');return}msg('Création…');const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)msg('Création impossible : '+error.message);else msg(data.session?'':'Compte créé : clique sur le lien reçu par e-mail, puis connecte-toi ici.')}}
-function account(){if(!sb)return;const p=pending().length;
+function resetAuth(){try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
+function account(){if(!sb||!user){const why=!sb?(!window.supabase?'La bibliothèque de connexion n’a pas pu se charger (réseau ?).':'Adresse de la base manquante.'):'Tu n’es pas connecté.';const sc=sheet(`<h2>Mon compte</h2><p class="mut" style="margin-top:6px">${esc(why)}</p><div class="row" style="margin-top:18px;flex-wrap:wrap;gap:10px">${sb?'<button class="btn p" id="alog">Se connecter</button>':''}<button class="tb" id="arel">Recharger l’app</button><button class="tb r" id="arst">Réinitialiser la connexion</button></div><p class="note">Tes séances déjà sur le téléphone sont conservées.</p>`);const b=sc.querySelector('#alog');if(b)b.onclick=()=>{sc.remove();needLogin=true;render()};sc.querySelector('#arel').onclick=()=>location.reload();sc.querySelector('#arst').onclick=resetAuth;return}const p=pending().length;
  const sc=sheet(`<h2>Mon compte</h2><p class="mut" style="margin-top:6px">${user?esc(user.email):'Non connecté'}</p><div class="kpis" style="margin-top:14px"><div class="kpi"><b>${sessions.length}</b><span>séances enregistrées</span></div><div class="kpi"><b>${p}</b><span>${p?'en attente de connexion':'tout est synchronisé'}</span></div></div>
  <div class="row" style="margin-top:18px;flex-wrap:wrap"><button class="btn p" id="asy">Synchroniser</button><span class="sp"></span><button class="tb r" id="aout">Se déconnecter</button></div><p class="note" id="am"></p>`);
  sc.querySelector('#asy').onclick=async()=>{const m=sc.querySelector('#am');m.textContent='Synchronisation…';try{await flush();await loadAll();m.textContent=pending().length?'Pas de réseau : nouvel essai automatique dès le retour de la connexion.':'À jour.'}catch(e){m.textContent='Pas de réseau pour le moment.'}};
- sc.querySelector('#aout').onclick=async()=>{await sb.auth.signOut();ls.del('coach.cache');sessions=[];sc.remove();needLogin=true;render()}}
+ sc.querySelector('#aout').onclick=async()=>{await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}ls.del('coach.cache');sessions=[];sc.remove();needLogin=true;render()}}
 
 /* ---------- views ---------- */
 function vHome(){
@@ -753,8 +754,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const d=e.target.dataset;if(!d.in||!draft)return;const[i,j,f]=d.in.split(',');const v=parseFloat(String(e.target.value).replace(',','.'));if(!isNaN(v)&&v>=0){draft.exos[i].sets[j][f]=f==='r'?Math.round(v):v;saveDraft()}});
 $('#aiBtn').onclick=account;
-const fsOk=()=>{try{return !matchMedia('(display-mode: standalone)').matches&&!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen)}catch(e){return false}};
-const syncFs=()=>document.querySelectorAll('[data-fs]').forEach(b=>{b.hidden=!fsOk()||!!document.fullscreenElement});
+function fsOk(){try{return !matchMedia('(display-mode: standalone)').matches&&!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen)}catch(e){return false}}
+function syncFs(){document.querySelectorAll('[data-fs]').forEach(b=>{b.hidden=!fsOk()||!!document.fullscreenElement})}
 document.addEventListener('fullscreenchange',syncFs);
 render();
 }
