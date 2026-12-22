@@ -39,7 +39,8 @@ jobs:
             -H "apikey: $KEY" \
             "$URL/rest/v1/seances?select=id&limit=1")
           echo "HTTP $CODE"
-          if [ "$CODE" != "200" ]; then
+          # 401 = la base a répondu mais refuse la lecture sans compte (anon n'a aucun droit sur seances) : c'est voulu.
+          if [ "$CODE" != "200" ] && [ "$CODE" != "401" ]; then
             cat body.txt || true
             echo "::error::Supabase a répondu $CODE : le projet est peut-être en pause (Restore project dans le tableau de bord)."
             exit 1
