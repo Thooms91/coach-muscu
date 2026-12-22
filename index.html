@@ -241,6 +241,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .fv .x{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;flex:none}.fv .x:hover{background:rgba(255,255,255,.24)}
 @keyframes fvin{from{opacity:0}}@keyframes fvpop{from{transform:scale(.94);opacity:0}}
 @media (prefers-reduced-motion:reduce){.fv,.fiche,.pic img{animation:none;transition:none}}
+.pk{position:sticky;top:-22px;z-index:2;background:var(--bg);padding:8px 0}
+.pk .pill{padding:9px 14px;font-size:14px}
+.pkh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 2px 8px;display:flex;gap:6px}.pkh span{color:var(--acct)}
 @media (max-width:380px){h1{font-size:26px}.hero h2{font-size:26px}.set{grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) 44px;gap:6px}.stp button{width:30px}}
 </style>
 </head>
@@ -472,9 +475,9 @@ const poseOf=(nom,g)=>{const n=norm(nom||'');
  return {Pecs:'bench',Dos:'row','Épaules':'shoulder',Biceps:'curl',Triceps:'push',Quadriceps:'squat',Ischios:'legcurl',Fessiers:'kick',Mollets:'calf',Lombaires:'back'}[g]||'curl'};
 // Dessins anatomiques (fiches du Drive « Dessins exos muscu », recadrées par outils/preparer_dessins.py).
 // Pour ajouter un dessin : déposer NN.jpg dans dessins-src, lancer le script, puis ajouter une règle ici (la 1re règle qui correspond gagne).
-const FICHES=[[/lombaire|hyperext/,'80'],[/superman/,'50'],[/kickback triceps|triceps.*kickback/,'79'],[/hip thrust/,'91'],[/pont|glute bridge|releve de bassin/,'65b'],
- [/abduct/,'85'],[/adduct/,'86'],[/rear kick|kickback fess|fessier/,'32'],[/mollets? assis|seated calf/,'93'],[/mollet|calf/,'28'],
- [/leg curl.*(allonge|couche)|flexion jambes/,'72'],[/leg curl|ischio/,'59'],[/leg ext|extension jambes/,'100'],[/pendulum|v-squat|hack/,'60'],[/squat smith|smith.*squat/,'63'],
+const FICHES=[[/lombaire|hyperext/,'80'],[/superman/,'50'],[/kickback triceps|triceps.*kickback/,'79'],[/rear kick|kickback fess|kickback a la machine|glute kick/,'102'],[/hip thrust/,'91'],[/pont|glute bridge|releve de bassin/,'65b'],
+ [/abduct/,'85'],[/adduct/,'86'],[/fessier/,'102'],[/mollets? assis|seated calf/,'93'],[/mollet|calf/,'28'],
+ [/prone|lying leg curl|leg curl.*(allonge|couche|ventre)|flexion jambes/,'101'],[/leg curl|ischio/,'59'],[/leg ext|extension jambes/,'100'],[/pendulum|v-squat|hack/,'60'],[/squat smith|smith.*squat/,'63'],
  [/bulgare/,'74'],[/fentes? laterale/,'84'],[/fente/,'23'],[/sumo/,'81'],[/roumain|rdl/,'92'],[/jambes tendues/,'75'],[/souleve de terre|deadlift/,'24'],[/squat/,'21'],[/presse/,'22'],
  [/dips (sur|au) banc|bench dip/,'60b'],[/dips/,'04'],[/au-dessus.*halt|halt.*au-dessus/,'59b'],[/au-dessus|dessus de la tete|overhead|nuque/,'62'],
  [/couche halt|triceps couche|barre au front|skull/,'19'],[/triceps.*corde.*poulie haute|corde poulie haute/,'95'],[/triceps|arm extension/,'20'],
@@ -487,8 +490,27 @@ const FICHES=[[/lombaire|hyperext/,'80'],[/superman/,'50'],[/kickback triceps|tr
  [/rowing barre|yates/,'08'],[/rowing (un bras|halt)/,'10'],[/(rowing|tirage) (assis|horizontal).*poulie|poulie basse.*rowing/,'70'],[/rowing|low row|tirage horizontal/,'09'],
  [/crunch.*poulie/,'82'],[/releve (de )?jambes/,'78'],[/planche|gainage|plank/,'94'],[/crunch|abdo/,'29'],[/chest press/,'58'],[/incline.*halt/,'02'],[/incline/,'57'],
  [/couche.*smith|smith.*couche/,'64'],[/couche|bench/,'01']];
-const FICHE_G={Pecs:'01',Dos:'07','Épaules':'66',Biceps:'61',Triceps:'20',Quadriceps:'22',Ischios:'59',Fessiers:'32',Mollets:'28',Lombaires:'80',Abdos:'29'};
-const ficheOf=(nom,g)=>{const n=norm(nom||'');for(const[r,k]of FICHES)if(r.test(n))return k;return FICHE_G[g]||null};
+// Catalogue : tous les exercices qui ont une fiche, pour les proposer même s'ils n'ont jamais été faits. [nom, groupe, fiche, charge par bras/jambe]
+const CATALOGUE=[['Développé couché barre libre','Pecs','01'],['Développé couché Smith','Pecs','64'],['Développé incliné barre libre','Pecs','57'],['Développé incliné haltères','Pecs','02'],
+ ['Chest press machine','Pecs','58'],['Écarté couché haltères','Pecs','96'],['Écarté poulie vis-à-vis','Pecs','05'],['Pec deck','Pecs','34'],['Dips barres parallèles','Pecs','04'],['Pull-over haltère','Pecs','39'],
+ ['Tractions','Dos','06'],['Lat machine','Dos','99'],['Tirage vertical poulie','Dos','07'],['Tirage vertical convergent','Dos','65'],['Rowing assis poulie basse','Dos','70'],['Rowing assis (low row)','Dos','09'],
+ ['Rowing barre buste penché','Dos','08'],['Rowing T-bar','Dos','90'],['Rowing un bras haltère','Dos','10',1],['Haussements d’épaules','Dos','63b'],
+ ['Shoulder press machine','Épaules','66'],['Développé épaules Smith','Épaules','11'],['Développé assis haltères','Épaules','12'],['Élévations latérales haltères','Épaules','97'],
+ ['Élévations latérales poulie basse','Épaules','77',1],['Élévations frontales haltères','Épaules','76'],['Oiseau haltères','Épaules','62b'],['Face pull','Épaules','83'],['Tirage menton barre EZ','Épaules','38'],
+ ['Curl debout haltères','Biceps','61'],['Curl barre EZ','Biceps','16'],['Curl marteau haltères','Biceps','58b'],['Curl incliné haltères','Biceps','17'],['Curl pupitre','Biceps','67'],
+ ['Curl concentré haltère','Biceps','36',1],['Curl inversé barre','Biceps','89'],
+ ['Extension triceps corde poulie haute','Triceps','95'],['Extension triceps barre poulie haute','Triceps','20'],['Extension triceps corde au-dessus de la tête','Triceps','62'],
+ ['Extension triceps haltère au-dessus de la tête','Triceps','59b'],['Barre au front','Triceps','19'],['Kickback triceps haltère','Triceps','79',1],['Dips sur banc','Triceps','60b'],
+ ['Squat barre','Quadriceps','21'],['Squat Smith','Quadriceps','63'],['V-squat','Quadriceps','60'],['Presse à cuisses 45°','Quadriceps','73'],['Leg extension','Quadriceps','100'],
+ ['Fentes haltères','Quadriceps','66b'],['Fentes bulgares','Quadriceps','74',1],['Fentes latérales','Quadriceps','84'],
+ ['Leg curl assis','Ischios','59'],['Leg curl allongé (prone leg curl)','Ischios','101'],['Soulevé de terre roumain','Ischios','92'],['Soulevé de terre jambes tendues','Ischios','75'],['Soulevé de terre','Ischios','24'],
+ ['Rear kick (kickback fessiers)','Fessiers','102',1],['Hip thrust barre','Fessiers','91'],['Relevé de bassin','Fessiers','65b'],['Abduction hanches machine','Fessiers','85'],['Adduction hanches machine','Fessiers','86'],['Soulevé de terre sumo','Fessiers','81'],
+ ['Mollets assis (seated calf)','Mollets','93'],['Mollets debout machine','Mollets','28'],['Élévations des mollets','Mollets','64b'],
+ ['Extensions lombaires banc 45°','Lombaires','80'],['Superman au sol','Lombaires','50'],
+ ['Crunch poulie haute','Abdos','82'],['Relevé de jambes suspendu','Abdos','78'],['Gainage planche','Abdos','94'],['Crunch au sol','Abdos','29']];
+const CAT_FICHE=Object.fromEntries(CATALOGUE.map(c=>[c[0],c[2]]));
+const FICHE_G={Pecs:'01',Dos:'07','Épaules':'66',Biceps:'61',Triceps:'20',Quadriceps:'22',Ischios:'59',Fessiers:'102',Mollets:'28',Lombaires:'80',Abdos:'29'};
+const ficheOf=(nom,g)=>{if(CAT_FICHE[nom])return CAT_FICHE[nom];const n=norm(nom||'');for(const[r,k]of FICHES)if(r.test(n))return k;return FICHE_G[g]||null};
 const svgArt=(nom,g)=>`<svg class="fb" viewBox="0 0 100 100" role="img" aria-label="${esc(nom)}">${RA.draw(poseOf(nom,g))}</svg>`;
 const art=(nom,g)=>{const k=ficheOf(nom,g);if(!k)return svgArt(nom,g);
  return `<span class="pic" data-fiche="${k}" data-nom="${esc(nom||'')}"><img src="img/ex/${k}.webp" alt="${esc(nom||'')}" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('err')">${svgArt(nom,g)}</span>`};
@@ -678,12 +700,28 @@ function openSession(id){const x=sessions.find(s=>s.id===id);if(!x)return;
  sc.querySelector('[data-redo]').onclick=()=>{sc.remove();if(draft&&!confirmInline())return;startSession(x.type,x.exos)};
  let armed=false;sc.querySelector('[data-del]').onclick=async e=>{if(!armed){armed=true;e.target.textContent='Confirmer la suppression';return}try{await dbRef.collection('seances').doc(x.id).delete();sc.remove()}catch(err){const m=sc.querySelector('#delMsg');m.hidden=false;m.textContent='Suppression impossible ('+(err.code||'erreur')+').'}}}
 const confirmInline=()=>true;
-function pickExercise(onPick,groupHint){const lib=Object.values(library()).sort((a,b)=>(b.groupe===groupHint)-(a.groupe===groupHint)||b.count-a.count);
- const sc=sheet(`<h2>Choisir un exercice</h2><div class="field"><input id="q" placeholder="Rechercher (curl, presse…)" autocomplete="off"></div><div class="list" id="ql" style="margin-top:12px"></div>
+function pickExercise(onPick,groupHint){const lib=library();
+ // tes exercices d'abord (les plus faits en tête), puis ceux du catalogue jamais faits (sans doublon de dessin)
+ const all=Object.values(lib).map(x=>({...x,mine:true})).sort((a,b)=>b.count-a.count);
+ const seen=new Set(all.map(x=>ficheOf(x.nom,x.groupe)+'|'+x.groupe));
+ for(const[nom,groupe,k,uni]of CATALOGUE)if(!lib[nom]&&!seen.has(k+'|'+groupe))all.push({nom,groupe,uni:!!uni,machine:'',mine:false});
+ let cat=GROUPES.includes(groupHint)?groupHint:'Tous',q='';
+ const sc=sheet(`<h2>Choisir un exercice</h2><div class="field"><input id="q" type="search" placeholder="Rechercher : curl, poulie, jambes…" autocomplete="off" enterkeyhint="search"></div>
+ <div class="pills pk" style="margin-top:10px">${['Tous',...GROUPES].map(g=>`<button class="pill" data-cat="${esc(g)}">${esc(g)}</button>`).join('')}</div><div id="ql"></div>
  <details style="margin-top:16px"><summary class="btn" style="display:inline-block">Nouvel exercice</summary><div class="field"><label for="nn">Nom</label><input id="nn"></div><div class="field"><label for="ng">Groupe</label><select id="ng">${GROUPES.map(g=>`<option ${g===groupHint?'selected':''}>${g}</option>`).join('')}</select></div><div class="field"><label for="nm">Machine (facultatif)</label><input id="nm"></div><label class="row small" style="margin-top:10px"><input type="checkbox" id="nu"> Charge par bras ou par jambe</label><button class="btn p" id="nok" style="margin-top:14px">Ajouter</button></details>`);
- const draw=q=>{sc.querySelector('#ql').innerHTML=lib.filter(x=>norm(x.nom+' '+x.groupe).includes(norm(q))).slice(0,30).map((x,i)=>`<button class="li" data-k="${esc(x.nom)}"><div class="ic">${art(x.nom,x.groupe)}</div><div><h3>${esc(x.nom)}</h3><p>${esc(x.groupe)} · dernière fois ${esc(fmtSets(x.last))}</p></div></button>`).join('')||'<p class="mut">Aucun résultat.</p>'};
- draw('');sc.querySelector('#q').oninput=e=>draw(e.target.value);
- sc.querySelector('#ql').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const x=lib.find(y=>y.nom===b.dataset.k);const p=propose(x,x.last);sc.remove();onPick({nom:x.nom,machine:x.machine,groupe:x.groupe,uni:x.uni,ss:false,tag:p.tag,why:p.why,lastTxt:fmtSets(x.last),lastDate:x.date,sets:p.sets.map(s=>({...s,done:false}))})};
+ // recherche « contient » : chaque mot tapé doit apparaître quelque part (nom, groupe, machine ou synonyme)
+ const SYN={Quadriceps:'jambes cuisses',Ischios:'jambes cuisses ischio',Fessiers:'jambes fesses',Mollets:'jambes',Biceps:'bras',Triceps:'bras',Pecs:'pectoraux poitrine',Abdos:'abdominaux ventre',Lombaires:'dos',Dos:'',Épaules:'deltoides'};
+ const hay=x=>norm(`${x.nom} ${x.groupe} ${x.machine||''} ${SYN[x.groupe]||''}`);
+ const row=x=>`<button class="li" data-k="${esc(x.nom)}"><div class="ic">${art(x.nom,x.groupe)}</div><div><h3>${esc(x.nom)}</h3><p>${x.mine?`dernière fois ${esc(fmtSets(x.last))}`:'jamais fait'}</p></div></button>`;
+ const draw=()=>{sc.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('on',b.dataset.cat===cat));
+  const words=norm(q).split(/[\s,'’()-]+/).filter(Boolean);
+  const hits=all.filter(x=>(cat==='Tous'||x.groupe===cat)&&words.every(w=>hay(x).includes(w)));
+  const groups=cat==='Tous'?[...GROUPES,...new Set(hits.map(x=>x.groupe).filter(g=>!GROUPES.includes(g)))]:[cat];
+  sc.querySelector('#ql').innerHTML=groups.map(g=>{const xs=hits.filter(x=>x.groupe===g);return xs.length?`<h3 class="pkh">${esc(g)} <span>${xs.length}</span></h3><div class="list">${xs.map(row).join('')}</div>`:''}).join('')||'<p class="mut" style="margin-top:14px">Aucun résultat. Ajoute-le avec « Nouvel exercice ».</p>'};
+ draw();
+ sc.querySelector('#q').oninput=e=>{q=e.target.value;if(q&&cat!=='Tous')cat='Tous';draw()};
+ sc.querySelector('.pk').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;e.stopPropagation();cat=b.dataset.cat;draw();sc.querySelector('.sheet').scrollTo({top:0,behavior:'smooth'})};
+ sc.querySelector('#ql').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;e.stopPropagation();const x=all.find(y=>y.nom===b.dataset.k);const p=propose(x,x.last);sc.remove();onPick({nom:x.nom,machine:x.machine||'',groupe:x.groupe,uni:x.uni,ss:false,tag:p.tag,why:p.why,lastTxt:x.mine?fmtSets(x.last):'',lastDate:x.date,sets:p.sets.map(s=>({...s,done:false}))})};
  sc.querySelector('#nok').onclick=()=>{const n=sc.querySelector('#nn').value.trim();if(!n)return;sc.remove();onPick({nom:n,machine:sc.querySelector('#nm').value.trim(),groupe:sc.querySelector('#ng').value,uni:sc.querySelector('#nu').checked,ss:false,tag:'Nouveau',why:'',sets:[{kg:20,r:12,done:false},{kg:20,r:12,done:false},{kg:20,r:12,done:false}]})}}
 function finish(){
  const mins=Math.max(1,Math.round((Date.now()-draft.start)/60000)),undone=draft.exos.reduce((t,e)=>t+e.sets.filter(x=>!x.done).length,0);
