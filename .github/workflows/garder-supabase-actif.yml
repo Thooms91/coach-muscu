@@ -15,4 +15,5 @@ jobs:
             "https://adxgmmhtvgqseqhrbmld.supabase.co/rest/v1/seances?select=id&limit=1" \
             -H "apikey: sb_publishable_3bK6wj41qpVxd4KFVE1oSQ_zbFnoHqr")
           echo "Réponse Supabase : $code"
-          test "$code" = "200"
+          # 401 = la base a bien répondu mais refuse la lecture sans compte (les séances restent protégées) : c'est voulu.
+          case "$code" in 200|401) echo "Base active" ;; *) exit 1 ;; esac
