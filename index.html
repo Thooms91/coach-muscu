@@ -705,11 +705,16 @@ function records(){const best={},recs=[];for(const s of sorted())for(const e of 
 const CFG=window.COACH_CFG||{};
 let sb=null,user=null,needLogin=false,authMsg='';
 const PK='coach.pending';
-const toRow=d=>({user_id:user.id,id:d.id,date:d.date,type:d.type,duree:d.duree??null,notes:d.notes||'',tonnage:d.tonnage??null,exos:d.exos,saved_at:d.savedAt||new Date().toISOString()});
+// la session de connexion peut être encore en cours de restauration : l'identifiant est posé à l'envoi (flush)
+const toRow=d=>({user_id:user?.id??null,id:d.id,date:d.date,type:d.type,duree:d.duree??null,notes:d.notes||'',tonnage:d.tonnage??null,exos:d.exos,saved_at:d.savedAt||new Date().toISOString()});
 const fromRow=r=>({id:r.id,date:String(r.date).slice(0,10),type:r.type,duree:r.duree,notes:r.notes||'',tonnage:r.tonnage,exos:r.exos||[]});
 const pending=()=>ls.get(PK)||[];
-async function loadAll(){const{data,error}=await sb.from('seances').select('*').order('date');if(error)throw error;sessions=data.map(fromRow);ls.set('coach.cache',sessions);loaded=true;dbErr='';render()}
-async function flush(){const p=pending();if(!p.length||!user)return;const rest=[];for(const op of p){try{const q=op.op==='set'?sb.from('seances').upsert({...op.row,user_id:user.id}):sb.from('seances').delete().eq('id',op.id);const{error}=await q;if(error)throw error}catch(e){rest.push(op)}}ls.set(PK,rest)}
+async function loadAll(){const{data,error}=await sb.from('seances').select('*').order('date');if(error)throw error;sessions=data.map(fromRow);for(const op of pending()){const k=op.op==='set'?op.row.id:op.id;sessions=sessions.filter(x=>x.id!==k);if(op.op==='set')sessions.push(fromRow(op.row))}ls.set('coach.cache',sessions);loaded=true;dbErr='';render()}
+// un seul envoi à la fois ; seules les opérations réellement passées quittent la file
+let flushing=null;
+function flush(){if(!flushing)flushing=sendAll().catch(()=>{}).finally(()=>{flushing=null});return flushing}
+async function sendAll(){while(user&&pending().length){const op=pending()[0];
+ const q=op.op==='set'?sb.from('seances').upsert({...op.row,user_id:user.id}):sb.from('seances').delete().eq('id',op.id);const{error}=await q;if(error)break;ls.set(PK,pending().slice(1))}}
 const queue=op=>{const p=pending();p.push(op);ls.set(PK,p)};
 dbRef={collection:()=>({doc:id=>({
  set:async d=>{const row=toRow({...d,id});sessions=sessions.filter(s=>s.id!==id).concat([fromRow(row)]);ls.set('coach.cache',sessions);queue({op:'set',row});flush().catch(()=>{});render()},
@@ -932,7 +937,7 @@ function finish(){
  upd();sc.querySelector('#fu')?.addEventListener('change',upd);
  sc.querySelector('#fs').onclick=async()=>{const d=build(sc.querySelector('#fu')?.checked);const m=sc.querySelector('#fm');if(!d.exos.length){m.hidden=false;m.textContent='Aucune série validée : coche au moins une série.';return}
   d.duree=+sc.querySelector('#fd').value||mins;d.notes=sc.querySelector('#fn').value.trim();d.tonnage=Math.round(d.exos.reduce((t,e)=>t+tonEx(e),0));d.savedAt=new Date().toISOString();
-  if(!user){m.hidden=false;m.textContent='Connecte-toi pour enregistrer.';return}
+  if(needLogin){m.hidden=false;m.textContent='Connecte-toi pour enregistrer.';return}
   let id=d.date;let k=2;while(sessions.some(s=>s.id===id))id=d.date+'-'+k++;
   try{sc.querySelector('#fs').disabled=true;await dbRef.collection('seances').doc(id).set(d);draft=null;saveDraft();stopRest();sc.remove();planType=null;go('accueil')}catch(err){sc.querySelector('#fs').disabled=false;m.hidden=false;m.textContent='Échec de l’enregistrement ('+(err.code||'erreur')+'). Ta séance reste en cours.'}}}
 function askCoach(){}
