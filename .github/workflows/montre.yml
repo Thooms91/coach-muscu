@@ -1,9 +1,10 @@
 name: App montre
 on:
   push:
+    branches: [main, 'claude/**']
     paths: ['montre/**', '.github/workflows/montre.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -29,6 +30,11 @@ jobs:
           arch: x86_64
           profile: wearos_large_round
           script: cd montre && ./test.sh
-      - uses: actions/upload-artifact@v4
+      - name: Dépose le fichier d'installation et les captures sur la branche montre-apk
         if: always()
-        with: { name: captures, path: montre/captures }
+        run: |
+          mkdir sortie && cp montre/app/build/outputs/apk/release/app-release.apk sortie/coach-montre.apk || true
+          cp -r montre/captures sortie/ || true
+          cd sortie && git init -q -b montre-apk && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Montre : ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" montre-apk
