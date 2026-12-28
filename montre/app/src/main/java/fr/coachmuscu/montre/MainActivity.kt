@@ -159,22 +159,22 @@ private fun Seance(e: Etat, ecoule: Long, c: Context, finir: () -> Unit) {
             cumul += it.verticalScrollPixels
             if (kotlin.math.abs(cumul) > 60) { regler(if (cumul > 0) 15 else -15); cumul = 0f }
             true
-        }.focusRequester(focus).focusable(),
+        }.focusRequester(focus).focusable().padding(bottom = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         T(if (e.series == 0) "Séance" else if (e.series == 1) "1 série" else "${e.series} séries", 15.sp, Doux, FontWeight.Medium)
-        T(duree(ecoule), if (ecoule >= 3600) 38.sp else 46.sp, w = FontWeight.ExtraBold)
-        Spacer(Modifier.height(6.dp))
+        T(duree(ecoule), if (ecoule >= 3600) 36.sp else 42.sp, w = FontWeight.ExtraBold)
+        Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Bouton("−", 40.dp, 52.dp, s = 22.sp, dit = "Repos plus court") { regler(-15) }
-            Bouton("Repos ${mmss(e.reposChoisi.toLong())}", 126.dp, 56.dp, Orange, Encre, 19.sp) {
+            Bouton("−", 40.dp, 50.dp, s = 22.sp, dit = "Repos plus court") { regler(-15) }
+            Bouton("Repos ${mmss(e.reposChoisi.toLong())}", 122.dp, 54.dp, Orange, Encre, 19.sp) {
                 SeanceService.envoyer(c, SeanceService.REPOS, e.reposChoisi) }
-            Bouton("+", 40.dp, 52.dp, s = 22.sp, dit = "Repos plus long") { regler(15) }
+            Bouton("+", 40.dp, 50.dp, s = 22.sp, dit = "Repos plus long") { regler(15) }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Bouton("Superset 0:20", 108.dp, 44.dp, s = 14.sp) { SeanceService.envoyer(c, SeanceService.REPOS, 20) }
-            Bouton("Fin", 50.dp, 44.dp, s = 14.sp, dit = "Terminer la séance", clic = finir)
+            Bouton("Superset 0:20", 104.dp, 40.dp, s = 14.sp) { SeanceService.envoyer(c, SeanceService.REPOS, 20) }
+            Bouton("Fin", 46.dp, 40.dp, s = 14.sp, dit = "Terminer la séance", clic = finir)
         }
     }
 }
@@ -183,14 +183,14 @@ private fun Seance(e: Etat, ecoule: Long, c: Context, finir: () -> Unit) {
 private fun Repos(e: Etat, now: Long, ecoule: Long, c: Context) {
     val reste = (e.finRepos - now).coerceAtLeast(0)
     Anneau(reste / (e.dureeRepos * 1000f))
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         T("Repos · série ${e.series} faite", 14.sp, Doux, FontWeight.Medium)
-        T(mmss((reste + 999) / 1000), 60.sp, w = FontWeight.ExtraBold)
+        T(mmss((reste + 999) / 1000), 54.sp, w = FontWeight.ExtraBold)
         T("Séance ${duree(ecoule)}", 14.sp, Doux, FontWeight.Medium)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Bouton("+15 s", 68.dp, 46.dp, dit = "Ajouter 15 secondes") { SeanceService.envoyer(c, SeanceService.PLUS) }
-            Bouton("Passer", 78.dp, 46.dp) { SeanceService.envoyer(c, SeanceService.PASSER) }
+            Bouton("+15 s", 62.dp, 42.dp, dit = "Ajouter 15 secondes") { SeanceService.envoyer(c, SeanceService.PLUS) }
+            Bouton("Passer", 72.dp, 42.dp) { SeanceService.envoyer(c, SeanceService.PASSER) }
         }
     }
 }

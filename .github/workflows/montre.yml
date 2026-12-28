@@ -1,7 +1,7 @@
 name: App montre
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: ['claude/**']
     paths: ['montre/**', '.github/workflows/montre.yml']
 permissions:
   contents: write
