@@ -7,7 +7,11 @@ cap(){ adb exec-out screencap -p > $1.png; }
 adb install -r ../app/build/outputs/apk/release/app-release.apk
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb logcat -c
-adb shell am start -W -n $P/.MainActivity; sleep 4; cap 1-accueil
+for k in $(seq 1 20); do
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell am start -n $P/.MainActivity; sleep 6
+  adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | grep -q "Démarrer la" && break
+done
+sleep 3; adb shell am start -n $P/.MainActivity; sleep 2; cap 1-accueil
 tap "Démarrer"; sleep 2; cap 2-seance
 tap "Repos plus long"; tap "Repos 1:45"; sleep 2; cap 3-repos
 tap "Ajouter 15"; cap 4-repos-plus; tap "Passer"; sleep 1; cap 5-apres
@@ -16,7 +20,7 @@ sleep 19; adb shell dumpsys vibrator_manager > vibration.txt; grep -n "$P" vibra
 adb shell input keyevent KEYCODE_WAKEUP; sleep 2; cap 6-retour
 adb shell am force-stop com.android.nothing; adb shell am kill $P; adb shell am start -W -n $P/.MainActivity; sleep 2; cap 7-reprise
 tap "Superset"; sleep 20; cap 8-reparti; sleep 4
-tap "Terminer la"; cap 9-fin; tap "Terminer"; sleep 1; cap 10-termine
+tap "Terminer la"; cap 9-fin; tap 'Terminer"'; sleep 2; cap 10-termine
 adb shell dumpsys activity services $P | grep -c ServiceRecord > services-restants.txt
 adb logcat -d -s AndroidRuntime:E > plantages.txt; cat plantages.txt services-restants.txt
 exit 0
