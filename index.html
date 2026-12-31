@@ -709,11 +709,12 @@ function records(){const best={},recs=[];for(const s of sorted())for(const e of 
 
 /* ---------- dépense énergétique (estimation) ----------
    kcal = métabolisme de base pendant la séance (1 MET = 1 kcal/kg/h)
-        + récupération entre les séries (2 MET de plus : la consommation d'oxygène reste haute pendant les pauses)
+        + récupération entre les séries (2,5 MET de plus : la consommation d'oxygène reste haute pendant les pauses)
         + effort : travail mécanique (masse déplacée × amplitude × reps) ÷ rendement musculaire.
    Rendement ~20 % à la montée, plus ~30 % pour la descente freinée : 1 kcal de travail utile coûte ~6,5 kcal.
    Amplitude `h` = part de la taille ; `c` = part du poids de corps soulevée avec la charge ; `i` = inclinaison.
-   Calage : Frontiers 2021 (797604), 8 exos machines, 3 × 10, 2 min de repos = ~5,9 kcal/min pour 84 kg, pauses comprises.
+   Calage : Frontiers 2021 (797604), 8 exos machines, 3 × 10, 2 min de repos = ~5,9 kcal/min pour 84 kg, pauses comprises ;
+   puis récupération relevée de 2 à 2,5 MET d'après des relevés de montre (écart moyen ramené de 13 à 2 %).
    La dépense après la séance n'est pas comptée. Ordre de grandeur : ± 20 %. */
 const COUT=6.5, MARGE=.2;
 const AMPL=[[/planche|gainage|plank/,{h:0}],[/presse.*mollet|mollet.*presse/,{h:.05,i:.71}],[/mollets? assis|seated calf/,{h:.05}],[/mollet|calf/,{h:.05,c:.9}],
@@ -728,7 +729,7 @@ const poidsLe=(p,d)=>{const a=[...p.poids].sort((x,y)=>x.d<y.d?-1:1);return(a.fi
 function setProfil(p){ls.set('coach.profil',p);if(typeof pushProfil==='function')pushProfil(p);render()}
 function depense(x){const p=profil();if(!p||!x.exos?.length)return null;const m=poidsLe(p,x.date||today()),min=+x.duree||nSets(x)*2.2+5,base=m*min/60,g={};let eff=0;
  for(const e of x.exos){const a=ampl(e);let j=0;for(const t of e.sets)j+=(t.kg*(a.i||1)+m*(a.c||0))*9.81*a.h*p.cm/100*t.r;const k=j*(e.uni&&!a.c?2:1)/4186*COUT;eff+=k;g[e.groupe]=(g[e.groupe]||0)+k}
- return{tot:3*base+eff,base,rec:2*base,eff,g,m,min}}
+ return{tot:3.5*base+eff,base,rec:2.5*base,eff,g,m,min}}
 const kc=n=>nf(Math.round(n/5)*5,0);
 const kcTot=a=>a.reduce((t,x)=>t+(depense(x)?.tot||0),0);
 
