@@ -230,6 +230,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .lkf{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));background:var(--bg);padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));margin-top:10px;display:grid;gap:8px}
 .lkf .btn{width:100%}.lkf .btn:disabled{opacity:.45}
 .rest button{white-space:nowrap}.rest>span:first-child{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Dépense énergétique */
+.li .ton{flex:none;text-align:right}.li .ton b{display:block}.li .ton small{font-size:13px;color:var(--mut);white-space:nowrap}
+.nrj{margin-top:12px}.nrj .big{margin:6px 0 2px}
+.stk{display:flex;gap:3px;height:14px;margin-top:16px}.stk i{border-radius:5px;min-width:4px}
+.nrj .lg{display:grid;gap:7px;margin-top:12px}.nrj .lg span{display:flex;align-items:center}.nrj .lg b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.nrj summary{cursor:pointer;font-size:14px;font-weight:600;margin-top:16px}
 /* Bilan hebdo */
 .wkn{display:flex;align-items:center;gap:10px;margin-top:18px}.wkn .sp{text-align:center}.wkn .round:disabled{opacity:.35}
 .vd{background:var(--dark);color:#fff;border-radius:30px;padding:22px;margin-top:16px}
@@ -701,6 +707,30 @@ function advice(b,latest){const o=[],low=Object.keys(REP).filter(g=>(b.v[g]||0)<
 const estMin=pl=>Math.round(pl.reduce((t,e)=>t+e.sets.length,0)*2.2+5);
 function records(){const best={},recs=[];for(const s of sorted())for(const e of s.exos){const top=Math.max(...e.sets.map(x=>x.kg));const r=Math.max(...e.sets.filter(x=>x.kg===top).map(x=>x.r));const b=best[e.nom];if(!b||top>b.kg||(top===b.kg&&r>b.r)){if(b)recs.push({nom:e.nom,groupe:e.groupe,kg:top,r,date:s.date,prev:b.kg});best[e.nom]={kg:top,r}}}return{best,recs:recs.reverse()}}
 
+/* ---------- dépense énergétique (estimation) ----------
+   kcal = métabolisme de base pendant la séance (1 MET = 1 kcal/kg/h)
+        + récupération active entre les séries (1 MET de plus : debout, disques à charger, cœur encore haut)
+        + effort : travail mécanique (masse déplacée × amplitude × reps) ÷ rendement musculaire.
+   Rendement ~20 % à la montée, plus ~30 % pour la descente freinée : 1 kcal de travail utile coûte ~6,5 kcal.
+   Amplitude `h` = part de la taille ; `c` = part du poids de corps soulevée avec la charge ; `i` = inclinaison.
+   La dépense après la séance n'est pas comptée. Ordre de grandeur : ± 20 %. */
+const COUT=6.5, MARGE=.2;
+const AMPL=[[/planche|gainage|plank/,{h:0}],[/presse.*mollet|mollet.*presse/,{h:.05,i:.71}],[/mollets? assis|seated calf/,{h:.05}],[/mollet|calf/,{h:.05,c:.9}],
+ [/presse/,{h:.25,i:.71,c:.15}],[/fente|bulgare/,{h:.25,c:.8}],[/pendulum|squat|hack/,{h:.28,c:.75}],[/roumain|souleve|deadlift|sumo/,{h:.3,c:.5}],[/hip thrust|pont|bassin/,{h:.18,c:.5}],
+ [/lombaire|hyperext|superman/,{h:.28,c:.5}],[/crunch.*poulie/,{h:.2}],[/crunch|abdo/,{h:.12,c:.35}],[/releve (de )?jambes/,{h:.3,c:.3}],[/dips.*machine/,{h:.22}],[/traction|pull-?up|dips/,{h:.3,c:.95}],
+ [/lateral|frontal|oiseau|ecarte|fly|pec deck|vis-a-vis|pull-?over/,{h:.34}],[/tirage vertical|lat machine|lat pull|convergent/,{h:.33}],[/shoulder|epaule|militaire/,{h:.28}]];
+const AMPL_G={Pecs:{h:.24},Dos:{h:.26},'Épaules':{h:.28},Biceps:{h:.25},Triceps:{h:.24},Quadriceps:{h:.24},Ischios:{h:.24},Fessiers:{h:.25},Mollets:{h:.05},Lombaires:{h:.28,c:.5},Abdos:{h:.12,c:.35}};
+const ampl=e=>{const n=norm(e.nom);return(AMPL.find(([r])=>r.test(n))||[])[1]||AMPL_G[e.groupe]||{h:.25}};
+/* profil : taille + poids datés, pour que les anciennes séances gardent le poids de l'époque */
+const profil=()=>{const p=ls.get('coach.profil');return p&&p.cm&&p.poids?.length?p:null};
+const poidsLe=(p,d)=>{const a=[...p.poids].sort((x,y)=>x.d<y.d?-1:1);return(a.filter(x=>x.d<=d).at(-1)||a[0]).kg};
+function setProfil(p){ls.set('coach.profil',p);if(typeof pushProfil==='function')pushProfil(p);render()}
+function depense(x){const p=profil();if(!p||!x.exos?.length)return null;const m=poidsLe(p,x.date||today()),min=+x.duree||nSets(x)*2.2+5,base=m*min/60,g={};let eff=0;
+ for(const e of x.exos){const a=ampl(e);let j=0;for(const t of e.sets)j+=(t.kg*(a.i||1)+m*(a.c||0))*9.81*a.h*p.cm/100*t.r;const k=j*(e.uni&&!a.c?2:1)/4186*COUT;eff+=k;g[e.groupe]=(g[e.groupe]||0)+k}
+ return{tot:2*base+eff,base,rec:base,eff,g,m,min}}
+const kc=n=>nf(Math.round(n/5)*5,0);
+const kcTot=a=>a.reduce((t,x)=>t+(depense(x)?.tot||0),0);
+
 /* ---------- data (Supabase) ---------- */
 const CFG=window.COACH_CFG||{};
 let sb=null,user=null,needLogin=false,authMsg='';
@@ -709,12 +739,16 @@ const PK='coach.pending';
 const toRow=d=>({user_id:user?.id??null,id:d.id,date:d.date,type:d.type,duree:d.duree??null,notes:d.notes||'',tonnage:d.tonnage??null,exos:d.exos,saved_at:d.savedAt||new Date().toISOString()});
 const fromRow=r=>({id:r.id,date:String(r.date).slice(0,10),type:r.type,duree:r.duree,notes:r.notes||'',tonnage:r.tonnage,exos:r.exos||[]});
 const pending=()=>ls.get(PK)||[];
-async function loadAll(){const{data,error}=await sb.from('seances').select('*').order('date');if(error)throw error;sessions=data.map(fromRow);for(const op of pending()){const k=op.op==='set'?op.row.id:op.id;sessions=sessions.filter(x=>x.id!==k);if(op.op==='set')sessions.push(fromRow(op.row))}ls.set('coach.cache',sessions);loaded=true;dbErr='';render()}
+async function loadAll(){const{data,error}=await sb.from('seances').select('*').order('date');if(error)throw error;sessions=data.map(fromRow);for(const op of pending()){const k=op.op==='set'?op.row.id:op.id;sessions=sessions.filter(x=>x.id!==k);if(op.op==='set')sessions.push(fromRow(op.row))}ls.set('coach.cache',sessions);loaded=true;dbErr='';render();syncProfil().catch(()=>{})}
 // un seul envoi à la fois ; seules les opérations réellement passées quittent la file
 let flushing=null;
 function flush(){if(!flushing)flushing=sendAll().catch(()=>{}).finally(()=>{flushing=null});return flushing}
 async function sendAll(){while(user&&pending().length){const op=pending()[0];
  const q=op.op==='set'?sb.from('seances').upsert({...op.row,user_id:user.id}):sb.from('seances').delete().eq('id',op.id);const{error}=await q;if(error)break;ls.set(PK,pending().slice(1))}}
+// profil (taille, poids) : rangé dans le compte, donc privé et commun à tous les appareils
+function pushProfil(p){if(user)sb.auth.updateUser({data:{profil:p}}).then(({error})=>{ls.set('coach.profil.attente',!!error)}).catch(()=>ls.set('coach.profil.attente',true));else ls.set('coach.profil.attente',true)}
+async function syncProfil(){if(!user)return;if(ls.get('coach.profil.attente')&&ls.get('coach.profil')){pushProfil(ls.get('coach.profil'));return}
+ const{data}=await sb.auth.getUser(),p=data?.user?.user_metadata?.profil;if(p&&JSON.stringify(p)!==JSON.stringify(ls.get('coach.profil'))){ls.set('coach.profil',p);render()}}
 const queue=op=>{const p=pending();p.push(op);ls.set(PK,p)};
 dbRef={collection:()=>({doc:id=>({
  set:async d=>{const row=toRow({...d,id});sessions=sessions.filter(s=>s.id!==id).concat([fromRow(row)]);ls.set('coach.cache',sessions);queue({op:'set',row});flush().catch(()=>{});render()},
@@ -739,9 +773,10 @@ function bindLogin(){const f=$('#lf');if(!f)return;const msg=t=>{authMsg=t;$('#l
 function resetAuth(){try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()}
 function account(){if(!sb||!user){const why=!sb?(!window.supabase?'La bibliothèque de connexion n’a pas pu se charger (réseau ?).':'Adresse de la base manquante.'):'Tu n’es pas connecté.';const sc=sheet(`<h2>Mon compte</h2><p class="mut" style="margin-top:6px">${esc(why)}</p><div class="row" style="margin-top:18px;flex-wrap:wrap;gap:10px">${sb?'<button class="btn p" id="alog">Se connecter</button>':''}<button class="tb" id="arel">Recharger l’app</button><button class="tb r" id="arst">Réinitialiser la connexion</button></div><p class="note">Tes séances déjà sur le téléphone sont conservées.</p>`);const b=sc.querySelector('#alog');if(b)b.onclick=()=>{sc.remove();needLogin=true;render()};sc.querySelector('#arel').onclick=()=>location.reload();sc.querySelector('#arst').onclick=resetAuth;return}const p=pending().length;
  const sc=sheet(`<h2>Mon compte</h2><p class="mut" style="margin-top:6px">${user?esc(user.email):'Non connecté'}</p><div class="kpis" style="margin-top:14px"><div class="kpi"><b>${sessions.length}</b><span>séances enregistrées</span></div><div class="kpi"><b>${p}</b><span>${p?'en attente de connexion':'tout est synchronisé'}</span></div></div>
+ <button class="li" data-profil style="margin-top:12px;padding:14px 16px"><div><h3>Taille et poids</h3><p>${profil()?`${profil().cm} cm · ${nf(poidsLe(profil(),'9999'))} kg`:'À renseigner pour estimer tes calories'}</p></div>${ICON.arrow}</button>
  <div class="row" style="margin-top:18px;flex-wrap:wrap"><button class="btn p" id="asy">Synchroniser</button><span class="sp"></span><button class="tb r" id="aout">Se déconnecter</button></div><p class="note" id="am"></p>`);
  sc.querySelector('#asy').onclick=async()=>{const m=sc.querySelector('#am');m.textContent='Synchronisation…';try{await flush();await loadAll();m.textContent=pending().length?'Pas de réseau : nouvel essai automatique dès le retour de la connexion.':'À jour.'}catch(e){m.textContent='Pas de réseau pour le moment.'}};
- sc.querySelector('#aout').onclick=async()=>{await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}ls.del('coach.cache');sessions=[];sc.remove();needLogin=true;render()}}
+ sc.querySelector('#aout').onclick=async()=>{await Promise.race([sb.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}ls.del('coach.cache');ls.del('coach.profil');ls.del('coach.profil.attente');sessions=[];sc.remove();needLogin=true;render()}}
 
 /* ---------- views ---------- */
 function vHome(){
@@ -764,7 +799,7 @@ function vHome(){
  ${dbErr&&!s.length?`<div class="sec card"><h3>Séances non chargées</h3><p class="mut small" style="margin-top:6px">${esc(dbErr==='config'?'Configuration manquante.':'Erreur : '+dbErr)}</p></div>`:''}
  ${last?`<div class="sec card"><div class="row"><span class="chip g">Dernière séance</span><span class="sp"></span><button class="tb" data-open="${esc(last.id)}">Détail</button></div>
   <p class="big" style="margin-top:14px">${nf(tonS(last),0)}<span style="font-size:20px"> kg</span></p>
-  <p class="mut" style="margin-top:6px">${esc(tLabel(last.type))} · ${esc(dLong(last.date))} · ${esc(last.duree||'–')} min${prevSame?` · <b style="color:var(--acct)">${tonS(last)>=tonS(prevSame)?'+':''}${nf((tonS(last)/tonS(prevSame)-1)*100,0)} %</b> vs ${dShort(prevSame.date)}`:''}</p>
+  <p class="mut" style="margin-top:6px">${esc(tLabel(last.type))} · ${esc(dLong(last.date))} · ${esc(last.duree||'–')} min${depense(last)?` · ≈ ${kc(depense(last).tot)} kcal`:''}${prevSame?` · <b style="color:var(--acct)">${tonS(last)>=tonS(prevSame)?'+':''}${nf((tonS(last)/tonS(prevSame)-1)*100,0)} %</b> vs ${dShort(prevSame.date)}`:''}</p>
   <div class="thumbs">${last.exos.slice(0,4).map(e=>`<div class="thumb">${art(e.nom,e.groupe)}</div>`).join('')}</div></div>`:''}
  ${recs.length?`<div class="sec"><div class="row"><h2>Records récents</h2><span class="sp"></span><button class="tb" data-go="progres">Tout voir</button></div><div class="scrollx">${recs.slice(0,8).map(r=>`<div class="rec"><div class="art">${art(r.nom,r.groupe)}</div><span class="chip glass">${dShort(r.date)}</span><h3>${esc(r.nom)}</h3><p>${nf(r.kg)} kg × ${r.r} · avant ${nf(r.prev)} kg</p></div>`).join('')}</div></div>`:''}</div></div>`}
 
@@ -788,7 +823,7 @@ function vWeek(){
  const left=Math.max(1,4-inWeek(weekOf(planDate())).length),wp=latest?weekPlan(b.ended?Math.min(4,Math.max(3,b.n)):left):[];
  return `<div class="wkn"><button class="round" data-wk="${k>0?weeks[k-1]:''}" ${k>0?'':'disabled'} aria-label="Semaine précédente">${ICON.back}</button><div class="sp"><h3>${dShort(b.m)} au ${dShort(b.end)}</h3><p class="mut small">${latest?(b.ended?'dernière semaine':'en cours'):`${weeks.length-1-k} semaine${weeks.length-1-k>1?'s':''} d’entraînement avant`}</p></div><button class="round" data-wk="${latest?'':weeks[k+1]}" ${latest?'disabled':''} aria-label="Semaine suivante" style="transform:scaleX(-1)">${ICON.back}</button></div>
  <div class="vd"><span class="chip glass">${b.pz?`Reprise après ${b.pz.days-1} jours`:'Bilan de la semaine'}</span><h2>${esc(v.t)}</h2><p>${v.x}</p>${b.lvl?`<div class="lvl"><b>${b.lvl} %</b><span>de ton niveau d’avant la pause, estimé sur ${b.ncmp} exercices</span><div><i style="width:${b.lvl}%"></i></div></div>`:''}</div>
- <div class="kpis" style="margin-top:12px"><div class="kpi"><b>${b.n}</b><span>séance${b.n>1?'s':''} · ${Math.floor(b.dur/60)} h ${p2(b.dur%60)}</span></div><div class="kpi"><b>${nf(b.ton/1000,1)} t</b><span>soulevées</span>${dl(b.ton,pt)}</div><div class="kpi"><b>${b.sets}</b><span>séries</span>${dl(b.sets,psx)}</div><div class="kpi"><b>${b.sup}</b><span>superset${b.sup>1?'s':''}</span></div></div>
+ <div class="kpis" style="margin-top:12px"><div class="kpi"><b>${b.n}</b><span>séance${b.n>1?'s':''} · ${Math.floor(b.dur/60)} h ${p2(b.dur%60)}</span></div><div class="kpi"><b>${nf(b.ton/1000,1)} t</b><span>soulevées</span>${dl(b.ton,pt)}</div>${profil()?`<div class="kpi"><b>${b.sets}</b><span>séries · ${b.sup} superset${b.sup>1?'s':''}</span>${dl(b.sets,psx)}</div><div class="kpi"><b>≈ ${kc(kcTot(b.ss))}</b><span>kcal estimées</span>${dl(kcTot(b.ss),kcTot(b.prev))}</div>`:`<div class="kpi"><b>${b.sets}</b><span>séries</span>${dl(b.sets,psx)}</div><div class="kpi"><b>${b.sup}</b><span>superset${b.sup>1?'s':''}</span></div>`}</div>
  ${b.pm?`<p class="note">Écarts par rapport à la semaine du ${dShort(b.pm)} (${nb(b.prev.length,'séance')}).</p>`:''}
  <div class="cols2"><div class="sec card"><h3>Conseils</h3><ol class="adv">${ad.map((a,i)=>`<li><i>${i+1}</i><div><b>${esc(a[0])}</b><p>${esc(a[1])}</p></div></li>`).join('')||'<li><i>1</i><div><b>Continue comme ça</b><p>Rien à corriger cette semaine.</p></div></li>'}</ol></div>
  ${latest?`<div class="sec card"><h3>${b.ended?'Ta semaine à venir':'La suite de ta semaine'}</h3><p class="mut small" style="margin:4px 0 12px">Ordre conseillé d’après ce bilan. Touche une séance pour la préparer.</p>${wp.map((p,i)=>`<button class="nx" data-plan="${esc(p.k)}"><i style="background:${TCOL[p.k]}"></i><span class="sp"><b>${esc(tLabel(p.k))}</b><small>${esc(planWhy(p,i))}</small></span>${ICON.arrow}</button>`).join('')}</div>`:`<div class="sec card"><h3>Séances</h3><div style="margin-top:8px">${b.ss.map(x=>`<button class="nx" data-open="${esc(x.id)}"><i style="background:${TCOL[x.type]}"></i><span class="sp"><b>${esc(tLabel(x.type))}</b><small>${esc(dLong(x.date))} · ${nf(tonS(x),0)} kg</small></span>${ICON.arrow}</button>`).join('')}</div></div>`}</div>
@@ -872,7 +907,7 @@ function vProgress(){
 function vHistory(){
  const s=sorted().reverse();if(!s.length)return `<div class="top"><h1>Historique</h1></div>${emptyData()}`;
  const months={};for(const x of s){const k=parseD(x.date).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});(months[k]=months[k]||[]).push(x)}
- return `<div class="top"><h1 class="sp">Historique</h1><span class="chip g">${s.length} séances</span></div>`+Object.entries(months).map(([m,arr])=>`<div class="sec"><div class="row"><h3 class="sp" style="text-transform:capitalize">${esc(m)}</h3><span class="mut small">${nf(arr.reduce((a,x)=>a+tonS(x),0)/1000,1)} t</span></div><div class="list hl">${arr.map(x=>`<button class="li" data-open="${esc(x.id)}"><div class="ic">${art(x.exos[0]?.nom,x.exos[0]?.groupe)}</div><div><h3>${esc(tLabel(x.type))}</h3><p>${esc(dLong(x.date))} · ${x.exos.length} exos · ${esc(x.duree||'–')} min</p></div><b>${nf(tonS(x),0)} kg</b></button>`).join('')}</div></div>`).join('')}
+ return `<div class="top"><h1 class="sp">Historique</h1><span class="chip g">${s.length} séances</span></div>${profil()?'':profilCard()}`+Object.entries(months).map(([m,arr])=>`<div class="sec"><div class="row"><h3 class="sp" style="text-transform:capitalize">${esc(m)}</h3><span class="mut small">${nf(arr.reduce((a,x)=>a+tonS(x),0)/1000,1)} t${profil()?` · ≈ ${kc(kcTot(arr))} kcal`:''}</span></div><div class="list hl">${arr.map(x=>`<button class="li" data-open="${esc(x.id)}"><div class="ic">${art(x.exos[0]?.nom,x.exos[0]?.groupe)}</div><div><h3>${esc(tLabel(x.type))}</h3><p>${esc(dLong(x.date))} · ${x.exos.length} exos · ${esc(x.duree||'–')} min</p></div><div class="ton"><b>${nf(tonS(x),0)} kg</b>${depense(x)?`<small>≈ ${kc(depense(x).tot)} kcal</small>`:''}</div></button>`).join('')}</div></div>`).join('')}
 
 const emptyData=()=>`<div class="empty card"><div class="art">${art('squat','Quadriceps')}</div><h2>${dbErr==='config'?'App pas encore configurée':dbErr?'Séances non chargées':'Aucune séance enregistrée'}</h2><p class="mut" style="margin-top:8px">${dbErr==='config'?'Il manque l’adresse de la base dans config.js.':dbErr?'Le chargement a échoué. Détail : '+esc(dbErr):'Lance ta première séance : elle apparaîtra ici avec tes graphiques.'}</p></div>`;
 
@@ -880,6 +915,7 @@ const emptyData=()=>`<div class="empty card"><div class="art">${art('squat','Qua
 function sheet(html){const sc=document.createElement('div');sc.className='scrim';sc.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;sc.addEventListener('click',e=>{if(e.target===sc)sc.remove()});document.body.appendChild(sc);return sc}
 function openSession(id){const x=sessions.find(s=>s.id===id);if(!x)return;
  const sc=sheet(`<p class="mut small">${esc(dLong(x.date))}</p><h2>${esc(tLabel(x.type))}</h2><div class="kpis" style="margin-top:14px"><div class="kpi"><b>${nf(tonS(x),0)} kg</b><span>tonnage</span></div><div class="kpi"><b>${nSets(x)}</b><span>séries · ${esc(x.duree||'–')} min</span></div></div>
+ ${nrjCard(x)}
  <div class="list" style="margin-top:12px">${ssHtml(x.exos,(e,i,ab)=>`<div class="li"><div class="ic">${art(e.nom,e.groupe)}</div><div><h3>${ab}${esc(e.nom)}</h3><p>${esc(fmtSets(e.sets))}${e.uni?' par bras/jambe':''}</p></div><b>${nf(tonEx(e),0)}</b></div>`,'list')}</div>
  ${x.notes?`<p class="note" style="margin-top:12px">${esc(x.notes)}</p>`:''}
  <div class="row" style="margin-top:18px;flex-wrap:wrap"><button class="btn p" data-redo>Refaire cette séance</button>${x.exos.length>1?'<button class="btn" data-ssm>Supersets</button>':''}<span class="sp"></span><button class="tb r" data-del>Supprimer</button></div><p class="warn" id="delMsg" hidden></p>`);
@@ -888,6 +924,16 @@ function openSession(id){const x=sessions.find(s=>s.id===id);if(!x)return;
   save:async exos=>{const{id:_,...d}=sessions.find(s=>s.id===id);await dbRef.collection('seances').doc(id).set({...d,exos,savedAt:new Date().toISOString()})},done:()=>openSession(id)})};
  let armed=false;sc.querySelector('[data-del]').onclick=async e=>{if(!armed){armed=true;e.target.textContent='Confirmer la suppression';return}try{await dbRef.collection('seances').doc(x.id).delete();sc.remove()}catch(err){const m=sc.querySelector('#delMsg');m.hidden=false;m.textContent='Suppression impossible ('+(err.code||'erreur')+').'}}}
 const confirmInline=()=>true;
+function profilCard(){return `<div class="card row"><div class="sp"><h3>Calories par séance</h3><p class="mut small" style="margin-top:4px">Indique ta taille et ton poids pour afficher l’estimation.</p></div><button class="btn p" style="font-size:15px;padding:10px 16px" data-profil>Renseigner</button></div>`}
+function nrjCard(x){const d=depense(x);if(!d)return `<div style="margin-top:12px">${profilCard()}</div>`;
+ const P=[['Effort sous charge',d.eff,'var(--acc)'],['Récupération entre les séries',d.rec,'var(--mut)'],['Métabolisme de base',d.base,'var(--eq)']],gs=Object.entries(d.g).filter(a=>a[1]>=.5).sort((a,b)=>b[1]-a[1]),mx=gs[0]?.[1]||1;
+ return `<div class="card nrj"><h3>Dépense estimée</h3><p class="big">≈ ${kc(d.tot)}<span style="font-size:20px"> kcal</span></p><p class="mut small">entre ${kc(d.tot*(1-MARGE))} et ${kc(d.tot*(1+MARGE))} kcal, pour ${nf(d.m)} kg${x.duree?'':' et une durée estimée'}</p>
+ <div class="stk">${P.map(p=>`<i style="flex:${Math.max(p[1],.1)};background:${p[2]}"></i>`).join('')}</div><div class="lg">${P.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]}<b>${kc(p[1])} kcal</b></span>`).join('')}</div>
+ <details><summary>Effort par muscle et méthode</summary><div class="bars" style="margin-top:12px">${gs.map(([g,k])=>`<div class="bar"><span>${esc(g)}</span><div class="t"><i style="width:${k/mx*100}%"></i></div><b>${nf(k,0)}</b></div>`).join('')}</div><p class="note" style="margin-top:12px">L’effort vient de tes poids × répétitions, de l’amplitude de chaque mouvement selon ta taille, et de la part de ton corps soulevée (squat, fentes, tractions). Le reste dépend de ton poids et de la durée. Les calories brûlées après la séance ne sont pas comptées.</p></details></div>`}
+function profilSheet(){const p=profil(),k=p?poidsLe(p,'9999'):'';const sc=sheet(`<h2>Taille et poids</h2><p class="mut small" style="margin-top:6px">Ces données restent dans ton compte. Quand ton poids change, mets-le à jour : tes séances passées gardent l’ancien.</p>
+ <div class="field"><label for="pcm">Taille (cm)</label><input id="pcm" inputmode="numeric" value="${p?esc(p.cm):''}"></div><div class="field"><label for="pkg">Poids (kg)</label><input id="pkg" inputmode="decimal" value="${k?nf(k):''}"></div><p class="warn" id="pmsg" hidden></p><button class="btn p" id="pok" style="margin-top:18px;width:100%">Enregistrer</button>`);
+ sc.querySelector('#pok').onclick=()=>{const v=i=>parseFloat(sc.querySelector(i).value.replace(',','.')),cm=v('#pcm'),kg=v('#pkg');if(!(cm>=120&&cm<=230&&kg>=35&&kg<=250)){const m=sc.querySelector('#pmsg');m.hidden=false;m.textContent='Vérifie la taille (en cm) et le poids (en kg).';return}
+  const o=p?.poids||[],n=!o.length?[{d:'2000-01-01',kg}]:poidsLe(p,'9999')===kg?o:[...o.filter(x=>x.d!==today()),{d:today(),kg}];document.querySelectorAll('.scrim').forEach(e=>e.remove());setProfil({cm,poids:n})}}
 /* lier ou délier des exercices, pendant la séance ou sur une séance enregistrée */
 function linkSheet({title,get,save,done,pre=[],once}){let sel=new Set(pre),busy=false,exos=normSS(get());
  const sc=sheet(`<p class="mut small">${esc(title)}</p><h2>Supersets</h2><p class="mut small" style="margin-top:6px">Touche les exercices que tu enchaînes sans repos, puis lie-les.</p><div class="list" id="lkl" style="margin-top:14px"></div><div class="lkf" id="lkf"></div>`);
@@ -933,9 +979,9 @@ function finish(){
  <div class="field"><label for="fn">Ressenti (facultatif)</label><input id="fn" placeholder="Ex. bonne énergie, coude OK"></div>
  <button class="btn p" id="fs" style="margin-top:18px;width:100%">Enregistrer la séance</button><p class="warn" id="fm" hidden></p>`);
  const upd=()=>{const d=build(sc.querySelector('#fu')?.checked);const rec=d.exos.filter(e=>{const top=Math.max(...e.sets.map(x=>x.kg));const b=best[e.nom];return b&&(top>b.kg||(top===b.kg&&Math.max(...e.sets.filter(x=>x.kg===top).map(x=>x.r))>b.r))});
-  sc.querySelector('#fk').innerHTML=`<div class="kpi"><b>${nf(d.exos.reduce((t,e)=>t+tonEx(e),0),0)} kg</b><span>tonnage</span></div><div class="kpi"><b>${d.exos.reduce((t,e)=>t+e.sets.length,0)}</b><span>séries validées</span></div>`;
+  sc.querySelector('#fk').innerHTML=`<div class="kpi"><b>${nf(d.exos.reduce((t,e)=>t+tonEx(e),0),0)} kg</b><span>tonnage</span></div><div class="kpi"><b>${d.exos.reduce((t,e)=>t+e.sets.length,0)}</b><span>séries validées</span></div>${(k=>k?`<div class="kpi"><b>≈ ${kc(k.tot)}</b><span>kcal estimées</span></div>`:'')(depense({...d,duree:+sc.querySelector('#fd').value||mins}))}`;
   sc.querySelector('#fr').innerHTML=rec.length?`<p class="note" style="margin-top:12px">Records : <b>${esc(rec.map(e=>e.nom).join(', '))}</b></p>`:''};
- upd();sc.querySelector('#fu')?.addEventListener('change',upd);
+ sc.querySelector('#fd').addEventListener('input',()=>upd());upd();sc.querySelector('#fu')?.addEventListener('change',upd);
  sc.querySelector('#fs').onclick=async()=>{const d=build(sc.querySelector('#fu')?.checked);const m=sc.querySelector('#fm');if(!d.exos.length){m.hidden=false;m.textContent='Aucune série validée : coche au moins une série.';return}
   d.duree=+sc.querySelector('#fd').value||mins;d.notes=sc.querySelector('#fn').value.trim();d.tonnage=Math.round(d.exos.reduce((t,e)=>t+tonEx(e),0));d.savedAt=new Date().toISOString();
   if(needLogin){m.hidden=false;m.textContent='Connecte-toi pour enregistrer.';return}
@@ -980,6 +1026,7 @@ document.addEventListener('click',e=>{
  if('fs' in d){try{document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{t.hidden=true})}catch(err){t.hidden=true}return}
  if(d.open){openSession(d.open);return}
  if(d.tab){progTab=d.tab;render();return}
+ if('profil' in d){profilSheet();return}
  if('bilan' in d){progTab='semaine';wkSel=null;go('progres');return}
  if(d.wk){wkSel=d.wk;render();return}
  if(d.plan){planType=d.plan;go('accueil');return}
